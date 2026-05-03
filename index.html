@@ -1,0 +1,288 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Listas com Grupos e Cores</title>
+
+<style>
+body {
+    font-family: Arial;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px;
+}
+
+.container {
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+}
+
+.lista, .grupo {
+    border: 3px solid #ccc;
+    padding: 10px;
+    width: 240px;
+    border-radius: 10px;
+}
+
+input, button, select {
+    width: 100%;
+    margin-top: 5px;
+}
+
+.item {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 5px;
+}
+
+.resumo {
+    margin-top: 8px;
+    background: #f2f2f2;
+    padding: 5px;
+    border-radius: 5px;
+}
+
+/* CORES */
+.cor-branco { border-color: #ccc; }
+.cor-verde { border-color: green; }
+.cor-azul { border-color: blue; }
+.cor-roxo { border-color: purple; }
+
+.titulo-branco { color: #555; }
+.titulo-verde { color: green; }
+.titulo-azul { color: blue; }
+.titulo-roxo { color: purple; }
+</style>
+</head>
+
+<body>
+
+<h2>Listas</h2>
+<button onclick="criarLista()">+ Nova Lista</button>
+
+<h2>Grupos</h2>
+<input id="nomeGrupo" placeholder="Nome do grupo">
+<button onclick="criarGrupo()">+ Criar Grupo</button>
+
+<div class="container" id="listasContainer"></div>
+<div class="container" id="gruposContainer"></div>
+
+<script>
+let listas = JSON.parse(localStorage.getItem("listas")) || [];
+let grupos = JSON.parse(localStorage.getItem("grupos")) || [];
+
+function salvar() {
+    localStorage.setItem("listas", JSON.stringify(listas));
+    localStorage.setItem("grupos", JSON.stringify(grupos));
+}
+
+// FUNÇÃO DE COR
+function getCor(cor) {
+    switch(cor) {
+        case "verde": return "green";
+        case "azul": return "blue";
+        case "roxo": return "purple";
+        default: return "#555";
+    }
+}
+
+// LISTAS
+function criarLista() {
+    listas.push({ 
+        nome: "Nova Lista", 
+        numeros: [], 
+        grupo: "",
+        cor: "branco"
+    });
+    salvar();
+    render();
+}
+
+// GRUPOS
+function criarGrupo() {
+    const nome = document.getElementById("nomeGrupo").value;
+    if (nome) {
+        grupos.push(nome);
+        document.getElementById("nomeGrupo").value = "";
+        salvar();
+        render();
+    }
+}
+
+function render() {
+    const listasContainer = document.getElementById("listasContainer");
+    const gruposContainer = document.getElementById("gruposContainer");
+
+    listasContainer.innerHTML = "";
+    gruposContainer.innerHTML = "";
+
+    // LISTAS
+    listas.forEach((lista, i) => {
+        const div = document.createElement("div");
+        div.className = "lista cor-" + lista.cor;
+
+        // NOME
+        const nome = document.createElement("input");
+        nome.value = lista.nome;
+        nome.className = "titulo-" + lista.cor;
+
+        nome.oninput = () => {
+            listas[i].nome = nome.value;
+            salvar();
+        };
+
+        // COR SELECT
+        const corSelect = document.createElement("select");
+
+        ["branco","verde","azul","roxo"].forEach(c => {
+            const opt = document.createElement("option");
+            opt.value = c;
+            opt.innerText = c.toUpperCase();
+            if (lista.cor === c) opt.selected = true;
+            corSelect.appendChild(opt);
+        });
+
+        corSelect.onchange = () => {
+            listas[i].cor = corSelect.value;
+            salvar();
+            render();
+        };
+
+        // GRUPO SELECT
+        const select = document.createElement("select");
+
+        const optionVazia = document.createElement("option");
+        optionVazia.value = "";
+        optionVazia.innerText = "Sem grupo";
+        select.appendChild(optionVazia);
+
+        grupos.forEach(g => {
+            const opt = document.createElement("option");
+            opt.value = g;
+            opt.innerText = g;
+            if (lista.grupo === g) opt.selected = true;
+            select.appendChild(opt);
+        });
+
+        select.onchange = () => {
+            listas[i].grupo = select.value;
+            salvar();
+            render();
+        };
+
+        // RESUMO
+        const resumo = document.createElement("div");
+        resumo.className = "resumo";
+
+        let menor = "-", media = "-";
+
+        if (lista.numeros.length > 0) {
+            menor = Math.min(...lista.numeros);
+            const soma = lista.numeros.reduce((a,b)=>a+b,0);
+            media = (soma / lista.numeros.length).toFixed(2);
+        }
+
+        resumo.innerHTML = `
+            <b>Compra:</b> ${menor}<br>
+            <b>Venda:</b> ${media}
+        `;
+
+        // INPUT
+        const input = document.createElement("input");
+        input.type = "number";
+
+        const btnAdd = document.createElement("button");
+        btnAdd.innerText = "Adicionar";
+
+        btnAdd.onclick = () => {
+            const valor = parseInt(input.value);
+            if (!isNaN(valor)) {
+                lista.numeros.push(valor);
+                lista.numeros.sort((a,b)=>a-b);
+                input.value = "";
+                salvar();
+                render();
+            }
+        };
+
+        // ITENS
+        const container = document.createElement("div");
+
+        lista.numeros.forEach((num, index) => {
+            const item = document.createElement("div");
+            item.className = "item";
+
+            const span = document.createElement("span");
+            span.innerText = num;
+
+            const btnX = document.createElement("button");
+            btnX.innerText = "X";
+
+            btnX.onclick = () => {
+                lista.numeros.splice(index,1);
+                salvar();
+                render();
+            };
+
+            item.appendChild(span);
+            item.appendChild(btnX);
+            container.appendChild(item);
+        });
+
+        div.appendChild(nome);
+        div.appendChild(corSelect);
+        div.appendChild(select);
+        div.appendChild(resumo);
+        div.appendChild(input);
+        div.appendChild(btnAdd);
+        div.appendChild(container);
+
+        listasContainer.appendChild(div);
+    });
+
+    // GRUPOS
+    grupos.forEach(g => {
+        const div = document.createElement("div");
+        div.className = "grupo";
+
+        const titulo = document.createElement("h3");
+        titulo.innerText = g;
+
+        div.appendChild(titulo);
+
+        listas
+            .filter(l => l.grupo === g)
+            .forEach(l => {
+
+                let menor = "-", media = "-";
+
+                if (l.numeros.length > 0) {
+                    menor = Math.min(...l.numeros);
+                    const soma = l.numeros.reduce((a,b)=>a+b,0);
+                    media = (soma / l.numeros.length).toFixed(2);
+                }
+
+                const p = document.createElement("p");
+
+                p.innerHTML = `
+                <span style="color:${getCor(l.cor)}; font-weight:bold;">
+                ${l.nome}
+                </span>
+                | Compra: ${menor} | Venda: ${media}
+                `;
+
+                div.appendChild(p);
+            });
+
+        gruposContainer.appendChild(div);
+    });
+}
+
+render();
+</script>
+
+</body>
+</html>
